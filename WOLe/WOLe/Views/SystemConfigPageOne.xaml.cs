@@ -1,4 +1,8 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Text;
 using System.Collections.Generic;
 using WOLe.Provisioner.Models;
 using WOLe.Provisioner.Services;
@@ -12,15 +16,43 @@ namespace WOLe.Provisioner.Views
             InitializeComponent();
 
             // Flow marker text
-            FlowSubtitleText.Text = App.CurrentMode == WizardMode.FullWoleSetup
-                ? "To begin, youll need to complete the BIOS configuration steps and Network Provisioning below. "
-                : "If you've previously attented to the steps below or require lauch app mapping reassignment, click next.";
+            SetFlowSubtitleText();
 
             // Subscribe to the provisioning control's events.
             // When the user clicks Optimise and a static IP is successfully applied,
             // forward the values into ProvisioningState for the appropriate flow.
-            UnifiedProvisioningControl.ProvisionedIpChanged  += OnProvisionedIpChanged;
+            UnifiedProvisioningControl.ProvisionedIpChanged += OnProvisionedIpChanged;
             UnifiedProvisioningControl.ProvisionedMacChanged += OnProvisionedMacChanged;
+        }
+
+        private void SetFlowSubtitleText()
+        {
+            FlowSubtitleText.Inlines.Clear();
+
+            if (App.CurrentMode == WizardMode.FullWoleSetup)
+            {
+                FlowSubtitleText.Inlines.Add(new Run { Text = "To begin, you'll need to complete the " });
+                FlowSubtitleText.Inlines.Add(CreateEmphasizedRun("BIOS Configuration"));
+                FlowSubtitleText.Inlines.Add(new Run { Text = " steps and " });
+                FlowSubtitleText.Inlines.Add(CreateEmphasizedRun("Network Provisioning"));
+                FlowSubtitleText.Inlines.Add(new Run { Text = " below." });
+            }
+            else
+            {
+                FlowSubtitleText.Inlines.Add(new Run { Text = "If you've previously attended to the steps below or require launch app mapping reassignment, click " });
+                FlowSubtitleText.Inlines.Add(CreateEmphasizedRun("Next"));
+                FlowSubtitleText.Inlines.Add(new Run { Text = "." });
+            }
+        }
+
+        private Run CreateEmphasizedRun(string text)
+        {
+            return new Run
+            {
+                Text = text,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)Application.Current.Resources["ConfigHeaderBrush"]
+            };
         }
 
         private void OnProvisionedIpChanged(string ip)

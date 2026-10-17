@@ -35,11 +35,24 @@
                 <!-- INTRO -->
                 <TextBlock Style="{StaticResource PageIntroStyle}"
                            MaxWidth="700"
-                           Margin="0,0,0,34">
-                    <Run Text="For voice assistant integration, we'll need to create a" />
+                           Margin="0,0,0,8">
+                    <Run Text="For voice assistant integration, you'll need to create a" />
                     <Run Text="Sinric Pro" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
                     <Run Text="account and add some devices (switches)." />
                 </TextBlock>
+
+                 <TextBlock Style="{StaticResource PageIntroStyle}"
+                           MaxWidth="700"
+                           Margin="0,0,0,34">
+                    <Run Text="Each added Sinric Pro device will provide you with" />               
+                    <Run Text="two" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="functions (" />   
+                    <Run Text="ON" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="and" />
+                    <Run Text="OFF" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="switch states)." />
+                </TextBlock>
+
 
                 <!-- SECTION HEADER -->
                 <TextBlock Text="What you'll need"
@@ -48,32 +61,31 @@
 
                 <!-- BODY TEXT BLOCKS -->
                 <TextBlock Style="{StaticResource ConfigBodyTextStyle}">
-                    <Run Text="Basic Power" />
-                    <Run Text="(Wake-on-LAN" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="Basic Power (" />
+                    <Run Text="Wake-on-LAN" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="/" />
+                    <Run Text="Shutdown" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text=") function is mandatory and requires a" />
+                    <Run Text="single device" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="for each PC on your network." />
+                </TextBlock>
+
+                <TextBlock Style="{StaticResource ConfigBodyTextStyle}"
+                           Margin="0,10,0,0">
+                    <Run Text="Enhanced WOL-e features (" />
+                    <Run Text="Launch App,  Screen" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="/" />
+                    <Run Text="Audio Controls" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
                     <Run Text="and" />
-                    <Run Text="Shutdown)" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
-                    <Run Text="functionality requires a" />
-                    <Run Text="single device for each PC" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
-                    <Run Text="on your WOL-e network." />
+                    <Run Text="Advanced Power States" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text=") require" />
+                    <Run Text="multiple devices." FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    
                 </TextBlock>
 
                 <TextBlock Style="{StaticResource ConfigBodyTextStyle}"
                            Margin="0,10,0,0">
-                    <Run Text="For enhanced WOL-e features such as " />
-                    <Run Text="Restart, " FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
-                    <Run Text="Sleep, " FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
-                    <Run Text="Hibernate, " FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
-                    <Run Text="Lock " FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
-                    <Run Text="and " />
-                    <Run Text="Screen off, " FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
-                    <Run Text="a " />
-                    <Run Text="second device" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
-                    <Run Text=" is required." />
-                </TextBlock>
-
-                <TextBlock Style="{StaticResource ConfigBodyTextStyle}"
-                           Margin="0,10,0,0">
-                    <Run Text="Sinric Pro's basic tier includes up to " />
+                    <Run Text="Sinric Pro's basic tier includes up to" />
                     <Run Text="three devices free of charge." FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
                     <Run Text=" Additional devices are easily added and charged per anum for less than the price of a coffee." />
                 </TextBlock>
@@ -110,7 +122,7 @@
 
                             <TextBlock Grid.Column="1"
                                        Style="{StaticResource ConfigBodyTextStyle}">
-                                <Run Text="Single-device setup → " />
+                                <Run Text="Mandatory Power Device → " />
                                 <Run Text="ComputerName" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
                             </TextBlock>
                         </Grid>
@@ -126,8 +138,8 @@
 
                             <TextBlock Grid.Column="1"
                                        Style="{StaticResource ConfigBodyTextStyle}">
-                                <Run Text="Multi-device setup → " />
-                                <Run Text="ComputerName + Function" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                                <Run Text="Enhanced Devices → " />
+                                <Run Text="ComputerName + Enhanced" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
                             </TextBlock>
                         </Grid>
 
@@ -143,9 +155,10 @@
                             <TextBlock Grid.Column="1"
                                        Style="{StaticResource ConfigBodyTextStyle}">
                                 <Run Text="Example → " />
-                                <Run Text="PC1 Power" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
-                                <Run Text=" and " />
                                 <Run Text="PC1 Enhanced" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                                <Run Text="," />
+                                <Run Text=" PC1 Enhanced 2" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                                <Run Text="etc." />
                             </TextBlock>
                         </Grid>
 
@@ -178,7 +191,7 @@
 
                             <TextBlock Grid.Column="1"
                                        Style="{StaticResource ConfigBodyTextStyle}">
-                                <Run Text="Save your " />
+                                <Run Text="Save your" />
                                 <Run Text="App Key" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
                             </TextBlock>
                         </Grid>
@@ -194,7 +207,7 @@
 
                             <TextBlock Grid.Column="1"
                                        Style="{StaticResource ConfigBodyTextStyle}">
-                                <Run Text="Save your " />
+                                <Run Text="Save your" />
                                 <Run Text="App Secret" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
                             </TextBlock>
                         </Grid>
@@ -210,7 +223,7 @@
 
                             <TextBlock Grid.Column="1"
                                        Style="{StaticResource ConfigBodyTextStyle}">
-                                <Run Text="Save each device's " />
+                                <Run Text="Save each device's" />
                                 <Run Text="Device ID" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
                             </TextBlock>
                         </Grid>

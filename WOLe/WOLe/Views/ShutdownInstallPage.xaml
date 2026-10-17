@@ -6,7 +6,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <Grid Padding="32">
             <StackPanel Spacing="28"
-                        MaxWidth="780"
+                        Width="700"
                         HorizontalAlignment="Center">
 
                 <TextBlock x:Name="HeaderText"
@@ -40,6 +40,7 @@
                              Minimum="0"
                              Maximum="100"
                              Visibility="Collapsed"
+                             Width="620"
                              Foreground="{ThemeResource ConfigAccentBrush}" />
 
                 <StackPanel x:Name="ButtonRow"

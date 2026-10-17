@@ -13,13 +13,19 @@
                            Style="{StaticResource PageTitleStyle}"
                            Margin="0,48,0,0" />
 
-                <TextBlock Text="Enter your predefined IP address and port number for this PC."
-                           Style="{StaticResource PageIntroStyle}"
-                           TextAlignment="Center"
-                           MaxWidth="480" />
+                <TextBlock Style="{StaticResource PageIntroStyle}"
+                           MaxWidth="480"
+                           Margin="0,0,0,0">
+                    <Run Text="Enter your predefined" />
+                    <Run Text="IP Address" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="and" />
+                    <Run Text="Port" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="number for this PC." />
+                </TextBlock>
+
 
                 <TextBox x:Name="IpBox"
-                         Header="PC IP Address"
+                         Header="IP Address"
                          PlaceholderText="192.168.1.100"
                          Margin="0,8,0,0" />
 

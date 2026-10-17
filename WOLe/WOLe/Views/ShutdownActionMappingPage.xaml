@@ -23,15 +23,20 @@
 
                 <TextBlock Text="Launch App Configuration"
                            Style="{StaticResource PageTitleStyle}"
-                           Margin="0,36,0,0" />
+                           Margin="0,36,0,12" />
 
-                <TextBlock Text="Configure the application bindings for this PC. Hover over a selected app to see its full path."
-                           Style="{StaticResource PageIntroStyle}"
-                           TextAlignment="Center"
+                <TextBlock Style="{StaticResource PageIntroStyle}"
                            MaxWidth="660"
-                           Margin="0,0,0,4" />
+                           Margin="0,0,0,20">
+                    <Run Text="If you assigned" />
+                    <Run Text="Launch App"
+                         FontWeight="SemiBold"
+                         Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="actions for this PC during WOL-e device setup, map your bindings here." />
+    
+                </TextBlock>
 
-                <Grid RowSpacing="18" ColumnSpacing="12">
+                <Grid RowSpacing="22" ColumnSpacing="12">
 
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>

@@ -13,9 +13,16 @@
                            Style="{StaticResource PageTitleStyle}"
                            Margin="0,40,0,5" />
 
-                <TextBlock Text="Configure the ON/OFF action mapping for this Enhanced Device."
-                           Style="{StaticResource PageIntroStyle}"
-                           MaxWidth="700" />
+                 <TextBlock Style="{StaticResource PageIntroStyle}"
+                           MaxWidth="700"
+                           Margin="0,0,0,0">
+                    <Run Text="Configure the" />
+                    <Run Text="ON" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="/" />
+                    <Run Text="OFF" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="action mapping for this Enhanced Device." />
+                </TextBlock>
+
 
                 <TextBlock x:Name="ContextTitleText"
                            FontSize="20"

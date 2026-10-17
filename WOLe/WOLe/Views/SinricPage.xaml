@@ -6,16 +6,22 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <Grid Padding="32">
             <StackPanel Spacing="28"
-                        MaxWidth="480"
+                        MaxWidth="590"
                         HorizontalAlignment="Center">
 
                 <TextBlock Text="Sinric Pro Credentials"
                            Style="{StaticResource PageTitleStyle}"
                            Margin="0,48,0,0" />
 
-                <TextBlock Text="Enter your Sinric Pro App Key and App Secret."
-                           Style="{StaticResource PageIntroStyle}"
-                           MaxWidth="480" />
+                <TextBlock Style="{StaticResource PageIntroStyle}"
+                           MaxWidth="480"
+                           Margin="0,0,0,0">
+                    <Run Text="Enter your Sinric Pro" />
+                    <Run Text="App Key" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="and" />
+                    <Run Text="App Secret." FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                </TextBlock>
+
 
                 <TextBox x:Name="AppKeyTextBox"
                          Header="App Key"

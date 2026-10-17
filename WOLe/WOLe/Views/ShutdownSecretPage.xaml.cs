@@ -1,6 +1,9 @@
 using WOLe.Provisioner.Models;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Text;
 using WOLe.Provisioner.Services;
 
 namespace WOLe.Provisioner.Views
@@ -16,15 +19,44 @@ namespace WOLe.Provisioner.Views
             if (App.CurrentMode != WizardMode.ShutdownOnly)
             {
                 HeaderText.Text = "WOL-e Device Secret";
-                DescriptionText.Text = "Enter a secret key your WOL-e device will use for action authentication.";
+                SetDescriptionDeviceMode();
             }
             else
             {
                 HeaderText.Text = "Enhanced Actions Secret";
-                DescriptionText.Text = "Enter the secret key this PC will use for enhanced action authentication.\n\nThis must match the secret key configured during WOL-e device setup.";
+                SetDescriptionShutdownOnlyMode();
             }
 
             SecretBox.Text = cfg.ShutdownSecret ?? "";
+        }
+
+        private void SetDescriptionDeviceMode()
+        {
+            DescriptionText.Inlines.Clear();
+
+            DescriptionText.Inlines.Add(new Run { Text = "Enter a " });
+            DescriptionText.Inlines.Add(CreateEmphasizedRun("Secret Key"));
+            DescriptionText.Inlines.Add(new Run { Text = " your WOL-e device will use for action authentication." });
+        }
+
+        private void SetDescriptionShutdownOnlyMode()
+        {
+            DescriptionText.Inlines.Clear();
+
+            DescriptionText.Inlines.Add(new Run { Text = "Enter the" });
+            DescriptionText.Inlines.Add(CreateEmphasizedRun(" Secret Key"));
+            DescriptionText.Inlines.Add(new Run { Text = " that was assigned during WOL-e device setup." });
+
+        }
+
+        private Run CreateEmphasizedRun(string text)
+        {
+            return new Run
+            {
+                Text = text,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)Application.Current.Resources["ConfigHeaderBrush"]
+            };
         }
 
         public bool ValidateAndSave()

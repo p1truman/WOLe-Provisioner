@@ -13,9 +13,16 @@
                            Style="{StaticResource PageTitleStyle}"
                            Margin="0,48,0,0" />
 
-                <TextBlock Text="Enter the SSID and password for your Wi‑Fi network."
-                           Style="{StaticResource PageIntroStyle}"
-                           MaxWidth="480" />
+                <TextBlock Style="{StaticResource PageIntroStyle}"
+                           MaxWidth="480"
+                           Margin="0,0,0,0">
+                    <Run Text="Enter the" />
+                    <Run Text="SSID" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="and" />
+                    <Run Text="Password" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="for your Wi‑Fi network." />
+                </TextBlock>
+
 
                 <TextBox x:Name="SsidTextBox"
                          Header="SSID"

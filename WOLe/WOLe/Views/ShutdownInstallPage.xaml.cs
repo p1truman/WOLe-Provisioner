@@ -1,5 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Text;
 using WOLe.Provisioner.Models;
 using WOLe.Provisioner.Services;
 using System;
@@ -21,9 +24,46 @@ namespace WOLe.Provisioner.Views
                 SkipButton.Visibility = Visibility.Visible;
 
                 HeaderText.Text = "Enhanced Actions Installer";
-                DescriptionText.Text =
-                    "This installer will enable full enhanced actions compatability on this PC.\n\n" +
-                    "You can skip this step if you only require Wake-On-LAN functionality.";
+
+                DescriptionText.Inlines.Clear();
+                DescriptionText.Inlines.Add(new Run
+                {
+                    Text = "This installer will enable full enhanced actions compatibility on this PC."
+                });
+
+                // Line spacing between descriptive texts:
+                // Keep 2 LineBreaks for a blank line between paragraphs.
+                // Use 1 LineBreak if you want less spacing.
+                DescriptionText.Inlines.Add(new LineBreak());
+
+                DescriptionText.Inlines.Add(new Run
+                {
+                    Text = "You can "
+                });
+
+                DescriptionText.Inlines.Add(new Run
+                {
+                    Text = "Skip",
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = (Brush)Application.Current.Resources["ConfigHeaderBrush"]
+                });
+
+                DescriptionText.Inlines.Add(new Run
+                {
+                    Text = " this step if you require "
+                });
+
+                DescriptionText.Inlines.Add(new Run
+                {
+                    Text = "Wake-On-LAN",
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = (Brush)Application.Current.Resources["ConfigHeaderBrush"]
+                });
+
+                DescriptionText.Inlines.Add(new Run
+                {
+                    Text = " functionality only."
+                });
             }
             else
             {

@@ -6,17 +6,25 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <Grid Padding="32">
             <StackPanel Spacing="28"
-                        MaxWidth="720"
+                        Width="630"
                         HorizontalAlignment="Center">
 
                 <TextBlock Text="Environment Setup"
                            Style="{StaticResource PageTitleStyle}"
                            Margin="0,48,0,0" />
 
-                <TextBlock Text="This will install WOL-e required libraries, ensuring your system is ready for firmware flashing."
-                           Style="{StaticResource PageIntroStyle}"
-                           TextAlignment="Center"
-                           MaxWidth="720" />
+                <TextBlock Style="{StaticResource PageIntroStyle}"
+                           MaxWidth="720"
+                           Margin="0,0,0,0">
+                    <Run Text="Run Environment Setup" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="to prepare your system for WOL-e Firmware flashing." />
+                    <LineBreak />
+                    <Run Text="Only" />
+                    <Run Text="Skip" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="if this environment has been deployed on this machine previously." />
+                </TextBlock>
+
+
 
                 <Border BorderBrush="{ThemeResource ConfigDividerBrush}"
                         BorderThickness="1"
@@ -42,7 +50,8 @@
                 <!-- Button row -->
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Center"
-                            Spacing="12">
+                            Spacing="12"
+                            Margin="0,20,0,0">
                     <Button x:Name="SetupButton"
                             Content="Run Environment Setup"
                             Width="260"

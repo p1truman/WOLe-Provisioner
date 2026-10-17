@@ -22,8 +22,14 @@
                            Style="{StaticResource PageTitleStyle}"
                            Margin="0,36,0,6" />
 
-                <TextBlock Text="Enter Sinric Pro Device IDs and network credentials for each PC on your WOL-e Network."
-                           Style="{StaticResource ConfigBodyTextStyle}" />
+                <TextBlock Style="{StaticResource PageIntroStyle}">
+                    <Run Text="Enter Sinric Pro" />
+                    <Run Text="Device IDs" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="and" />
+                    <Run Text="network credentials" FontWeight="SemiBold" Foreground="{ThemeResource ConfigHeaderBrush}" />
+                    <Run Text="for each PC on your WOL-e Network." />
+                </TextBlock>
+
 
                 <!-- PC COUNT -->
                 <ComboBox x:Name="PcCountComboBox"
