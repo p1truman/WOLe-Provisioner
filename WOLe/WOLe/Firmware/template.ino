@@ -5,72 +5,26 @@
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <HTTPClient.h>
+#include <ArduinoJson.h>
+#include <Preferences.h>
 #include <SinricPro.h>
 #include <SinricProSwitch.h>
 #include <Adafruit_NeoPixel.h>
 #include <mbedtls/md.h>
+#include <mbedtls/sha256.h>
 
-/************************************************************
- *  PLACEHOLDERS (Provisioning tool fills these)
- ************************************************************/
-const char* WIFI_SSID       = "{{WIFI_SSID}}";
-const char* WIFI_PASSWORD   = "{{WIFI_PASSWORD}}";
-
-const char* APP_KEY         = "{{APP_KEY}}";
-const char* APP_SECRET      = "{{APP_SECRET}}";
-
-const char* SHUTDOWN_SECRET = "{{SHUTDOWN_SECRET}}";
-
-int PC_COUNT = {{PC_COUNT}};
-
-/************************************************************
- *  PC DATA ARRAYS (Provisioning tool fills these)
- ************************************************************/
-String pcPowerDeviceIDs[5] = {
-  "{{PC1_POWER_DEVICE_ID}}",
-  "{{PC2_POWER_DEVICE_ID}}",
-  "{{PC3_POWER_DEVICE_ID}}",
-  "{{PC4_POWER_DEVICE_ID}}",
-  "{{PC5_POWER_DEVICE_ID}}"
-};
+String WIFI_SSID, WIFI_PASSWORD, APP_KEY, APP_SECRET, SHUTDOWN_SECRET;
+int PC_COUNT = 0;
+String pcPowerDeviceIDs[5];
 
 const int MAX_ENHANCED_DEVICE_COUNT = 20;
-int ENHANCED_DEVICE_COUNT = {{ENHANCED_DEVICE_COUNT}};
-
-String enhancedDeviceIDs[MAX_ENHANCED_DEVICE_COUNT] = {
-  {{ENHANCED_DEVICE_IDS}}
-};
-
-String pcMacs[5] = {
-  "{{PC1_MAC}}",
-  "{{PC2_MAC}}",
-  "{{PC3_MAC}}",
-  "{{PC4_MAC}}",
-  "{{PC5_MAC}}"
-};
-
-String pcShutdownURLs[5] = {
-  "{{PC1_SHUTDOWN_URL}}",
-  "{{PC2_SHUTDOWN_URL}}",
-  "{{PC3_SHUTDOWN_URL}}",
-  "{{PC4_SHUTDOWN_URL}}",
-  "{{PC5_SHUTDOWN_URL}}"
-};
-
-/************************************************************
- *  PER-PC ACTION SWITCH BEHAVIOUR
- ************************************************************/
-int enhancedDevicePcIndexes[MAX_ENHANCED_DEVICE_COUNT] = {
-  {{ENHANCED_DEVICE_PC_INDEXES}}
-};
-
-String enhancedActionOn[MAX_ENHANCED_DEVICE_COUNT] = {
-  {{ENHANCED_ACTION_ON}}
-};
-
-String enhancedActionOff[MAX_ENHANCED_DEVICE_COUNT] = {
-  {{ENHANCED_ACTION_OFF}}
-};
+int ENHANCED_DEVICE_COUNT = 0;
+String enhancedDeviceIDs[MAX_ENHANCED_DEVICE_COUNT];
+String pcMacs[5];
+String pcShutdownURLs[5];
+int enhancedDevicePcIndexes[MAX_ENHANCED_DEVICE_COUNT];
+String enhancedActionOn[MAX_ENHANCED_DEVICE_COUNT];
+String enhancedActionOff[MAX_ENHANCED_DEVICE_COUNT];
 
 /************************************************************
  *  De-dup state tracking for enhanced switches
@@ -302,6 +256,235 @@ bool decodeHex(const String& text, uint8_t* output, size_t length) {
     output[i] = (uint8_t)((high << 4) | low);
   }
   return true;
+}
+
+// Development provisioning assumes that anyone with USB access is trusted.
+const size_t MAX_CONFIG_BYTES = 8192;
+const size_t MAX_SERIAL_LINE = 128;
+String serialLine;
+String provisioningData;
+String expectedDigest;
+size_t expectedBytes = 0;
+unsigned long lastProvisioningActivity = 0;
+bool provisioningActive = false;
+bool serialLineOverflow = false;
+
+bool validMac(const char* mac) {
+  if (strlen(mac) != 17) return false;
+  for (int i = 0; i < 17; i++) {
+    char c = mac[i];
+    if (i % 3 == 2) {
+      if (c != ':') return false;
+    } else if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
+                 (c >= 'A' && c <= 'F'))) return false;
+  }
+  return true;
+}
+
+bool validSinricUuid(const char* value, size_t offset) {
+  for (size_t i = 0; i < 36; i++) {
+    char c = value[offset + i];
+    if (i == 8 || i == 13 || i == 18 || i == 23) {
+      if (c != '-') return false;
+    } else if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
+                 (c >= 'A' && c <= 'F'))) return false;
+  }
+  return true;
+}
+
+bool readConfig(const char* json, size_t size, bool apply) {
+  JsonDocument doc;
+  if (deserializeJson(doc, json, size) || doc["Version"] != 1) return false;
+  const char* ssid = doc["WifiSsid"];
+  const char* password = doc["WifiPassword"];
+  const char* appKey = doc["SinricAppKey"];
+  const char* appSecret = doc["SinricAppSecret"];
+  const char* actionKey = doc["ActionKey"];
+  if (!ssid || !ssid[0] || !password || !password[0] || !appKey || !appKey[0] ||
+      !appSecret || !appSecret[0] || !actionKey) return false;
+  if (strlen(appKey) != 36 || !validSinricUuid(appKey, 0) ||
+      strlen(appSecret) != 73 || appSecret[36] != '-' ||
+      !validSinricUuid(appSecret, 0) || !validSinricUuid(appSecret, 37)) return false;
+  uint8_t key[32];
+  if (!decodeHex(String(actionKey), key, sizeof(key))) return false;
+
+  JsonArray pcs = doc["Pcs"].as<JsonArray>();
+  if (pcs.isNull() || pcs.size() == 0 || pcs.size() > 5) return false;
+  int actionCount = 0;
+  for (JsonObject pc : pcs) {
+    const char* id = pc["PowerDeviceId"];
+    const char* mac = pc["MacAddress"];
+    const char* url = pc["ActionUrl"];
+    JsonArray actions = pc["Actions"].as<JsonArray>();
+    if (!id || !id[0] || !mac || !validMac(mac) || !url ||
+        actions.isNull() || actions.size() > 4) return false;
+    for (JsonObject action : actions) {
+      const char* actionId = action["DeviceId"];
+      const char* on = action["On"];
+      const char* off = action["Off"];
+      if (!actionId || !actionId[0] || !on || !on[0] || !off || !off[0]) return false;
+      if (++actionCount > MAX_ENHANCED_DEVICE_COUNT) return false;
+    }
+  }
+  if (!apply) return true;
+
+  WIFI_SSID = ssid;
+  WIFI_PASSWORD = password;
+  APP_KEY = appKey;
+  APP_SECRET = appSecret;
+  SHUTDOWN_SECRET = actionKey;
+  PC_COUNT = pcs.size();
+  ENHANCED_DEVICE_COUNT = 0;
+  int pcIndex = 0;
+  for (JsonObject pc : pcs) {
+    pcPowerDeviceIDs[pcIndex] = pc["PowerDeviceId"].as<const char*>();
+    pcMacs[pcIndex] = pc["MacAddress"].as<const char*>();
+    pcShutdownURLs[pcIndex] = pc["ActionUrl"].as<const char*>();
+    for (JsonObject action : pc["Actions"].as<JsonArray>()) {
+      int i = ENHANCED_DEVICE_COUNT++;
+      enhancedDeviceIDs[i] = action["DeviceId"].as<const char*>();
+      enhancedDevicePcIndexes[i] = pcIndex;
+      enhancedActionOn[i] = action["On"].as<const char*>();
+      enhancedActionOff[i] = action["Off"].as<const char*>();
+    }
+    pcIndex++;
+  }
+  return true;
+}
+
+bool loadConfig() {
+  Preferences prefs;
+  if (!prefs.begin("wole-config", true)) return false;
+  size_t size = prefs.getBytesLength("config");
+  if (size == 0 || size > MAX_CONFIG_BYTES) {
+    prefs.end();
+    return false;
+  }
+  char* data = (char*)malloc(size + 1);
+  if (!data) {
+    prefs.end();
+    return false;
+  }
+  size_t read = prefs.getBytes("config", data, size);
+  prefs.end();
+  data[size] = '\0';
+  bool valid = read == size && readConfig(data, size, true);
+  free(data);
+  return valid;
+}
+
+void resetProvisioning() {
+  provisioningActive = false;
+  provisioningData = "";
+  expectedDigest = "";
+  expectedBytes = 0;
+}
+
+void handleProvisioningLine(const String& line) {
+  if (line == "WOLE:HELLO:1") {
+    resetProvisioning();
+    Serial.println("WOLE:READY:1");
+    return;
+  }
+  if (line.startsWith("WOLE:BEGIN:")) {
+    resetProvisioning();
+    int separator = line.indexOf(':', 11);
+    if (separator < 0) {
+      Serial.println("WOLE:ERROR:BEGIN");
+      return;
+    }
+    long length = line.substring(11, separator).toInt();
+    String digest = line.substring(separator + 1);
+    uint8_t digestBytes[32];
+    if (length <= 0 || length > MAX_CONFIG_BYTES ||
+        !decodeHex(digest, digestBytes, sizeof(digestBytes)) ||
+        !provisioningData.reserve(length)) {
+      Serial.println("WOLE:ERROR:BEGIN");
+      return;
+    }
+    expectedBytes = length;
+    expectedDigest = digest;
+    provisioningActive = true;
+    lastProvisioningActivity = millis();
+    Serial.println("WOLE:BEGIN:OK");
+    return;
+  }
+  if (line.startsWith("WOLE:DATA:") && provisioningActive) {
+    String chunk = line.substring(10);
+    if (!chunk.length() || chunk.length() > 64 ||
+        provisioningData.length() + chunk.length() > expectedBytes ||
+        !provisioningData.concat(chunk)) {
+      resetProvisioning();
+      Serial.println("WOLE:ERROR:DATA");
+      return;
+    }
+    lastProvisioningActivity = millis();
+    Serial.println("WOLE:DATA:OK");
+    return;
+  }
+  if (line == "WOLE:END" && provisioningActive) {
+    uint8_t digest[32];
+    bool valid = provisioningData.length() == expectedBytes &&
+      mbedtls_sha256_ret((const unsigned char*)provisioningData.c_str(),
+                         provisioningData.length(), digest, 0) == 0;
+    String actualDigest;
+    const char* hex = "0123456789abcdef";
+    if (valid) {
+      for (size_t i = 0; i < sizeof(digest); i++) {
+        actualDigest += hex[digest[i] >> 4];
+        actualDigest += hex[digest[i] & 15];
+      }
+      valid = actualDigest == expectedDigest &&
+              readConfig(provisioningData.c_str(), provisioningData.length(), false);
+    }
+    if (!valid) {
+      resetProvisioning();
+      Serial.println("WOLE:ERROR:CONFIG");
+      return;
+    }
+    Preferences prefs;
+    if (!prefs.begin("wole-config", false)) {
+      resetProvisioning();
+      Serial.println("WOLE:ERROR:STORAGE");
+      return;
+    }
+    size_t written = prefs.putBytes("config", provisioningData.c_str(), provisioningData.length());
+    prefs.end();
+    if (written != provisioningData.length()) {
+      resetProvisioning();
+      Serial.println("WOLE:ERROR:STORAGE");
+      return;
+    }
+    resetProvisioning();
+    Serial.println("WOLE:COMPLETE");
+    Serial.flush();
+    delay(200);
+    ESP.restart();
+    return;
+  }
+}
+
+void handleSerialProvisioning() {
+  if (provisioningActive && millis() - lastProvisioningActivity > 30000) {
+    resetProvisioning();
+    Serial.println("WOLE:ERROR:TIMEOUT");
+  }
+  while (Serial.available()) {
+    char c = (char)Serial.read();
+    if (c == '\n') {
+      if (serialLineOverflow) {
+        resetProvisioning();
+        Serial.println("WOLE:ERROR:LINE");
+      } else {
+        handleProvisioningLine(serialLine);
+      }
+      serialLine = "";
+      serialLineOverflow = false;
+    } else if (c != '\r') {
+      if (serialLine.length() >= MAX_SERIAL_LINE || !serialLine.concat(c))
+        serialLineOverflow = true;
+    }
+  }
 }
 
 void sendActionRequest(String baseUrl, String action) {
@@ -536,10 +719,20 @@ void setup() {
   setBaseState(LED_BREATH_BLUE);
   updateLed();
 
+  if (!loadConfig()) {
+    Serial.println("WOL-e is not configured. Waiting for USB provisioning.");
+    while (true) {
+      handleSerialProvisioning();
+      updateLed();
+      delay(10);
+    }
+  }
+
   Serial.println("Connecting to WiFi...");
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  WiFi.begin(WIFI_SSID.c_str(), WIFI_PASSWORD.c_str());
 
   while (WiFi.status() != WL_CONNECTED) {
+    handleSerialProvisioning();
     updateLed();
     delay(10);
   }
@@ -556,6 +749,7 @@ void setup() {
  *  LOOP
  ************************************************************/
 void loop() {
+  handleSerialProvisioning();
   if (WiFi.status() != WL_CONNECTED)
     setBaseState(LED_BREATH_BLUE);
   else if (!isFlashState(currentState))
