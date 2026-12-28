@@ -358,7 +358,8 @@ void sendActionRequest(String baseUrl, String action) {
   }
   http.addHeader("X-WOLe-Nonce", nonce);
   http.addHeader("X-WOLe-Signature", signature);
-  status = http.POST("");
+  // Arduino-ESP32 2.0.17 omits Content-Length for an empty POST.
+  status = http.POST(" ");
   http.end();
 
   if (status != HTTP_CODE_OK) {

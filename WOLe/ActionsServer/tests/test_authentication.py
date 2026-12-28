@@ -57,10 +57,10 @@ class AuthenticationTests(unittest.TestCase):
         cls.temp.cleanup()
 
     @classmethod
-    def request(cls, method, path, headers=None):
+    def request(cls, method, path, headers=None, body=None):
         conn = http.client.HTTPConnection("127.0.0.1", cls.port, timeout=3)
         try:
-            conn.request(method, path, headers=headers or {})
+            conn.request(method, path, body=body, headers=headers or {})
             response = conn.getresponse()
             return response.status, response.read().decode("utf-8")
         finally:
@@ -86,7 +86,7 @@ class AuthenticationTests(unittest.TestCase):
     def test_signed_request_succeeds_once(self):
         nonce = self.challenge()
         headers = self.signed_headers(nonce)
-        self.assertEqual(self.request("POST", "/actions/ping", headers), (200, "PONG"))
+        self.assertEqual(self.request("POST", "/actions/ping", headers, body=" "), (200, "PONG"))
         self.assertEqual(self.request("POST", "/actions/ping", headers)[0], 403)
 
     def test_wrong_key_and_changed_action_are_rejected(self):
