@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../WOLe/Models/ProvisioningConfig.cs" Link="ProvisioningConfig.cs" />
+    <Compile Include="../WOLe/Models/ProvisioningLimits.cs" Link="ProvisioningLimits.cs" />
+    <Compile Include="../WOLe/Services/DeviceConfiguration.cs" Link="DeviceConfiguration.cs" />
+    <Compile Include="../WOLe/Services/FirmwareBuilder.cs" Link="FirmwareBuilder.cs" />
+    <None Include="../WOLe/Firmware/template.ino" Link="Firmware/template.ino" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+</Project>
