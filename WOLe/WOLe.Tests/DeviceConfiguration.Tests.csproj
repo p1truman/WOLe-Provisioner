@@ -9,6 +9,7 @@
     <Compile Include="../WOLe/Models/ProvisioningLimits.cs" Link="ProvisioningLimits.cs" />
     <Compile Include="../WOLe/Services/DeviceConfiguration.cs" Link="DeviceConfiguration.cs" />
     <Compile Include="../WOLe/Services/FirmwareBuilder.cs" Link="FirmwareBuilder.cs" />
+    <Compile Include="../WOLe/Services/DeviceProvisioningProtocol.cs" Link="DeviceProvisioningProtocol.cs" />
     <None Include="../WOLe/Firmware/template.ino" Link="Firmware/template.ino" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

@@ -1,13 +1,16 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using WOLe.Provisioner.Models;
 using WOLe.Provisioner.Services;
 
 var input = new ProvisioningConfig
 {
-    WifiSsid = "test-network",
-    WifiPassword = "test-password",
+    WifiSsid = "test-network \u00e9",
+    WifiPassword = "test-\"password\n",
     SinricAppKey = "test-app-key",
     SinricAppSecret = "test-app-secret",
     ShutdownSecret = new string('a', 64),
@@ -58,22 +61,90 @@ for (int i = 0; i < 6; i++)
 var limited = DeviceConfigurationBuilder.Build(limitsInput);
 Check(limited.Pcs.Count == 5 && limited.Pcs[4].Actions.Count == 4, "device limits");
 
-string sketch = new FirmwareBuilder().BuildFirmware(input);
+string sketch = new FirmwareBuilder().BuildFirmware();
 try
 {
     string firmware = File.ReadAllText(sketch);
-    Check(!firmware.Contains("{{"), "all template placeholders replaced");
-    Check(firmware.Contains("int PC_COUNT = 2;") &&
-          firmware.Contains("int ENHANCED_DEVICE_COUNT = 3;"), "firmware device counts");
-    Check(firmware.Contains("\"first\", \"second\", \"legacy\""), "firmware action ordering");
+    Check(!firmware.Contains("{{"), "generic firmware has no template placeholders");
+    Check(!firmware.Contains(input.WifiPassword) && !firmware.Contains(input.SinricAppSecret) &&
+          !firmware.Contains(input.ShutdownSecret), "generic firmware does not contain customer secrets");
 }
 finally
 {
     File.Delete(sketch);
+    string directory = Path.GetDirectoryName(sketch)!;
+    Directory.Delete(directory);
+    Directory.Delete(Path.GetDirectoryName(directory)!);
 }
+var connection = new FakeConnection();
+DeviceProvisioningProtocol.Send(connection, settings);
+Check(connection.Completed, "complete provisioning transaction");
+var sent = JsonSerializer.Deserialize<DeviceConfiguration>(connection.Json);
+Check(sent?.Pcs[1].Actions[0].DeviceId == "legacy" && sent.WifiPassword == input.WifiPassword,
+    "USB settings match the device configuration");
+Check(sent?.WifiSsid == input.WifiSsid, "Unicode settings survive the ASCII serial protocol");
+
+var badConnection = new FakeConnection { RejectBegin = true };
+try
+{
+    DeviceProvisioningProtocol.Send(badConnection, settings);
+    throw new Exception("Rejected configuration was reported as successful.");
+}
+catch (InvalidOperationException) { }
+Check(!badConnection.Completed, "device rejection stops provisioning");
+
+var oversized = new DeviceConfiguration { WifiSsid = new string('x', 8193) };
+try
+{
+    DeviceProvisioningProtocol.Send(new FakeConnection(), oversized);
+    throw new Exception("Oversized configuration was accepted.");
+}
+catch (InvalidOperationException) { }
 Console.WriteLine("Device configuration checks passed.");
 
 static void Check(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
+}
+
+sealed class FakeConnection : IProvisioningConnection
+{
+    private readonly Queue<string> _responses = new();
+    private readonly StringBuilder _data = new();
+    private string _digest = "";
+    private int _expectedLength;
+    public bool RejectBegin { get; set; }
+    public bool Completed { get; private set; }
+    public string Json => _data.ToString();
+
+    public void WriteLine(string line)
+    {
+        if (line == "WOLE:HELLO:1") _responses.Enqueue("WOLE:READY:1");
+        else if (line.StartsWith("WOLE:BEGIN:"))
+        {
+            if (RejectBegin) { _responses.Enqueue("WOLE:ERROR:BEGIN"); return; }
+            string[] parts = line.Split(':');
+            _expectedLength = int.Parse(parts[2]);
+            _digest = parts[3];
+            _responses.Enqueue("WOLE:BEGIN:OK");
+        }
+        else if (line.StartsWith("WOLE:DATA:"))
+        {
+            string chunk = line.Substring("WOLE:DATA:".Length);
+            if (chunk.Length == 0 || chunk.Length > 64) throw new Exception("Invalid chunk size.");
+            _data.Append(chunk);
+            _responses.Enqueue("WOLE:DATA:OK");
+        }
+        else if (line == "WOLE:END")
+        {
+            byte[] data = Encoding.UTF8.GetBytes(Json);
+            string digest = Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
+            if (data.Length != _expectedLength || digest != _digest) throw new Exception("Invalid transfer.");
+            Completed = true;
+            _responses.Enqueue("WOLE:COMPLETE");
+        }
+        else throw new Exception("Unexpected command.");
+    }
+
+    public string ReadLine() => _responses.Dequeue();
 }
