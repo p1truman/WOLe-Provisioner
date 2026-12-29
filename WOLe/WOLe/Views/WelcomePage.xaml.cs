@@ -32,14 +32,14 @@ namespace WOLe.Provisioner.Views
             var isDark = ActualTheme == ElementTheme.Dark;
 
             var logoPath = isDark
-                ? "ms-appx:///Assets/WelcomeLogo-Dark.png"
-                : "ms-appx:///Assets/WelcomeLogo-Light.png";
+                ? "ms-appx:///Assets/WelcomeLogo-Dark.svg"
+                : "ms-appx:///Assets/WelcomeLogo-Light.svg";
 
             var compatibilityPath = isDark
                 ? "ms-appx:///Assets/compatability_dark.png"
                 : "ms-appx:///Assets/compatability_light.png";
 
-            WelcomeLogo.Source = new BitmapImage(new Uri(logoPath));
+            WelcomeLogo.Source = new SvgImageSource(new Uri(logoPath));
             CompatibilityImage.Source = new BitmapImage(new Uri(compatibilityPath));
         }
 

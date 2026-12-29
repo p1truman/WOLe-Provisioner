@@ -156,7 +156,7 @@
             </Grid.ColumnDefinitions>
             <Image x:Name="WelcomeLogo"
                    Grid.Column="0"
-                   Width="210" Height="96"
+                   Width="230" Height="96"
                    Stretch="Uniform"
                    HorizontalAlignment="Left"
                    VerticalAlignment="Top"
