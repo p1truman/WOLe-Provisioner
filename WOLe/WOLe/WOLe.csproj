@@ -53,6 +53,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\ProtectedSecrets.cs" Link="Services\ProtectedSecrets.cs" />
+    <Compile Include="..\Shared\AtomicSettingsFile.cs" Link="Services\AtomicSettingsFile.cs" />
     <Compile Remove="Python\**" />
     <EmbeddedResource Remove="Python\**" />
     <Page Remove="Python\**" />
@@ -72,6 +74,7 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.1721" />
     <PackageReference Include="System.IO.Ports" Version="8.0.0" />
     <PackageReference Include="System.Management" Version="8.0.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
 
 </Project>

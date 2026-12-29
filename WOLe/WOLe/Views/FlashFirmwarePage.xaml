@@ -9,15 +9,20 @@
                         MaxWidth="640"
                         HorizontalAlignment="Center">
 
-                <TextBlock Text="Flash Firmware"
+                <TextBlock Text="Set Up WOL-e"
                            Style="{StaticResource PageTitleStyle}"
                            Margin="0,32,0,0" />
 
-                <TextBlock Text="Connect your WOL-e, select the correct COM port and flash the generated firmware to your device."
+                <TextBlock Text="Development only: connect WOL-e over USB and send the settings. Flash the development firmware first if it is not already installed."
                            Style="{StaticResource PageIntroStyle}"
                            TextAlignment="Center"
                            MaxWidth="640"
                            Margin="0,0,0,12" />
+
+                <TextBlock Text="USB provisioning and device storage are not encrypted or authenticated. Anyone with USB access can replace the settings. Do not use this build for customers."
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           Foreground="{ThemeResource ConfigErrorBrush}" />
 
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Center"
@@ -57,13 +62,12 @@
                              Maximum="100"
                              Foreground="{ThemeResource ConfigAccentBrush}" />
 
-                <Button x:Name="FlashButton"
-                        Content="Flash Firmware"
-                        Width="200"
-                        Height="44"
-                        HorizontalAlignment="Center"
-                        Margin="0,20,0,0"
-                        Click="FlashButton_Click" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+                    <Button x:Name="FlashButton" Content="Flash Development Firmware"
+                            Height="44" Click="FlashButton_Click" />
+                    <Button x:Name="ProvisionButton" Content="Send Settings"
+                            Height="44" Click="ProvisionButton_Click" />
+                </StackPanel>
 
                 <TextBlock x:Name="ErrorText"
                            Style="{StaticResource ConfigBodyTextStyle}"

@@ -1,0 +1,32 @@
+import pathlib
+import subprocess
+import tempfile
+import unittest
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SKETCH = ROOT / "WOLe" / "Firmware" / "template.ino"
+ARDUINO_JSON = ROOT / "WOLe" / "Tools" / "ArduinoJson" / "src"
+HARNESS = pathlib.Path(__file__).with_name("runtime_configuration.cpp")
+
+
+class FirmwareConfigurationTests(unittest.TestCase):
+    def test_device_protocol_and_storage(self):
+        source = SKETCH.read_text(encoding="utf-8")
+        start = source.index("int hexDigit(char c)")
+        end = source.index("void sendActionRequest(", start)
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory)
+            (path / "firmware_provisioning.inc").write_text(source[start:end], encoding="utf-8")
+            executable = path / "firmware-test"
+            subprocess.run(
+                ["g++", "-std=c++17", "-Werror", "-Wno-deprecated-declarations",
+                 "-I", str(path), "-I", str(ARDUINO_JSON), str(HARNESS),
+                 "-lcrypto", "-o", str(executable)],
+                check=True,
+            )
+            subprocess.run([str(executable)], check=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

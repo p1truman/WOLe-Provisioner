@@ -14,8 +14,17 @@ The device obtains a short-lived, single-use challenge and sends a signed POST
 for the requested action. The key is not sent in the request, but transport is
 still HTTP: action names and responses are visible and can be interfered with
 on the network. Do not expose the server to the internet or untrusted networks.
-The installer and server currently store the key in local configuration files;
-this change does not encrypt those files or protect the firmware on the device.
+The installer protects Wi-Fi, Sinric and action credentials in provisioning.json
+with Windows DPAPI for the current Windows user. Existing installer settings are
+migrated when loaded. Installing or reinstalling ActionsServer with the updated
+installer protects the key in actions-service/config.json; older server
+installations continue to use their existing configuration until reinstalled.
+Use the same Windows account for setup and the scheduled ActionsServer task.
+Protected settings generally cannot be transferred to another PC or Windows
+account. Protect backups of any older plaintext files, and re-enter credentials
+if the Windows account or its DPAPI keys are lost. DPAPI does not protect
+against malicious code running as the same user, and does not encrypt device
+storage or USB provisioning.
 
 To run the authentication integration tests, build ActionsServer and set
 `WOLE_ACTIONS_SERVER_DLL` to the built DLL, then run:
