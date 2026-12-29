@@ -10,6 +10,10 @@
     <Compile Include="../WOLe/Services/DeviceConfiguration.cs" Link="DeviceConfiguration.cs" />
     <Compile Include="../WOLe/Services/FirmwareBuilder.cs" Link="FirmwareBuilder.cs" />
     <Compile Include="../WOLe/Services/DeviceProvisioningProtocol.cs" Link="DeviceProvisioningProtocol.cs" />
+    <Compile Include="../WOLe/Services/ProvisioningState.cs" Link="ProvisioningState.cs" />
+    <Compile Include="../Shared/ProtectedSecrets.cs" Link="ProtectedSecrets.cs" />
+    <Compile Include="../Shared/AtomicSettingsFile.cs" Link="AtomicSettingsFile.cs" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
     <None Include="../WOLe/Firmware/template.ino" Link="Firmware/template.ino" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

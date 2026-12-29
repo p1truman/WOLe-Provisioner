@@ -1,4 +1,5 @@
 using System;
+using WOLe.Security;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -97,7 +98,7 @@ namespace WOLe.ActionsServer
                 var root = doc.RootElement;
 
                 cfg.Port = GetInt(root, "Port", "port", 5050);
-                cfg.Secret = GetString(root, "Secret", "secret");
+                cfg.Secret = ProtectedSecrets.Read(GetString(root, "Secret", "secret"));
 
                 cfg.VolumeStep = GetInt(root, "VolumeStep", "volumeStep", 6);
                 cfg.VolumeUpStep = GetInt(root, "VolumeUpStep", "volumeUpStep", cfg.VolumeStep);
