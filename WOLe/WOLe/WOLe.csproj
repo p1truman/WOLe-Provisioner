@@ -25,10 +25,19 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="Tools\**\*">
+    <Content Include="Tools\**\*" Exclude="Tools\ActionsServer.exe">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <Content Include="$(MSBuildProjectDirectory)\obj\actions-server\publish\ActionsServer.exe"
+             Link="Tools\ActionsServer.exe"
+             CopyToOutputDirectory="Always"
+             CopyToPublishDirectory="Always" />
   </ItemGroup>
+
+  <!-- Skipped for Visual Studio design-time builds, which would otherwise run concurrent publishes and lock the output. -->
+  <Target Name="PublishActionsServer" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="dotnet publish &quot;$(MSBuildProjectDirectory)\..\ActionsServer\ActionsServer.csproj&quot; --configuration &quot;$(Configuration)&quot; --runtime win-x64 --output &quot;$(MSBuildProjectDirectory)\obj\actions-server\publish&quot; --nologo" />
+  </Target>
 
   <ItemGroup>
     <Content Remove="Python\**" />

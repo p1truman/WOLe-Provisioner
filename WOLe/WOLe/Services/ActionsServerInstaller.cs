@@ -148,10 +148,7 @@ namespace WOLe.Provisioner.Services
             Append("Checking ActionsServer.exe...");
 
             if (!File.Exists(ToolsServerExe))
-            {
-                Append("ERR: ActionsServer.exe not found in Tools folder.");
-                return;
-            }
+                throw new FileNotFoundException("ActionsServer.exe not found in Tools folder.", ToolsServerExe);
 
             Directory.CreateDirectory(ActionsServiceRoot);
 

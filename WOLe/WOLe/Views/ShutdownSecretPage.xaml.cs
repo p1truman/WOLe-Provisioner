@@ -4,6 +4,8 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Text;
+using System;
+using System.Security.Cryptography;
 using WOLe.Provisioner.Services;
 
 namespace WOLe.Provisioner.Views
@@ -25,6 +27,7 @@ namespace WOLe.Provisioner.Views
             {
                 HeaderText.Text = "Enhanced Actions Secret";
                 SetDescriptionShutdownOnlyMode();
+                GenerateSecretButton.Visibility = Visibility.Collapsed;
             }
 
             SecretBox.Text = cfg.ShutdownSecret ?? "";
@@ -34,9 +37,9 @@ namespace WOLe.Provisioner.Views
         {
             DescriptionText.Inlines.Clear();
 
-            DescriptionText.Inlines.Add(new Run { Text = "Enter a " });
+            DescriptionText.Inlines.Add(new Run { Text = "Generate a " });
             DescriptionText.Inlines.Add(CreateEmphasizedRun("Secret Key"));
-            DescriptionText.Inlines.Add(new Run { Text = " your WOL-e device will use for action authentication." });
+            DescriptionText.Inlines.Add(new Run { Text = " for action authentication. Save it securely: you will need it when setting up other PCs." });
         }
 
         private void SetDescriptionShutdownOnlyMode()
@@ -59,24 +62,38 @@ namespace WOLe.Provisioner.Views
             };
         }
 
+        private void GenerateSecretButton_Click(object sender, RoutedEventArgs e)
+        {
+            SecretBox.Text = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        }
+
         public bool ValidateAndSave()
         {
             // Hide previous errors
             ErrorText.Visibility = Visibility.Collapsed;
 
             // Validation: Secret is required
-            if (string.IsNullOrWhiteSpace(SecretBox.Text))
+            string secret = SecretBox.Text.Trim().ToLowerInvariant();
+            if (secret.Length != 64 || !IsHex(secret))
             {
-                ErrorText.Text = "You must enter your shutdown secret to continue.";
+                ErrorText.Text = "Enter the 64-character key generated during WOL-e setup.";
                 ErrorText.Visibility = Visibility.Visible;
                 return false;
             }
 
             // Save
             var cfg = ProvisioningState.Current;
-            cfg.ShutdownSecret = SecretBox.Text.Trim();
+            cfg.ShutdownSecret = secret;
             ProvisioningState.Update(cfg);
 
+            return true;
+        }
+
+        private static bool IsHex(string value)
+        {
+            foreach (char c in value)
+                if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')))
+                    return false;
             return true;
         }
     }

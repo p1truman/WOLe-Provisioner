@@ -4,9 +4,11 @@
 
 #include <WiFi.h>
 #include <WiFiUdp.h>
+#include <HTTPClient.h>
 #include <SinricPro.h>
 #include <SinricProSwitch.h>
 #include <Adafruit_NeoPixel.h>
+#include <mbedtls/md.h>
 
 /************************************************************
  *  PLACEHOLDERS (Provisioning tool fills these)
@@ -285,67 +287,86 @@ void sendWOL(const char* macStr) {
   UDP.endPacket();
 }
 
-/************************************************************
- *  HTTP ACTION HELPERS
- *  - Success pattern is shown only when connect + request write succeed
- *  - Connection failure shows a distinct failure pattern
- ************************************************************/
+int hexDigit(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  return -1;
+}
+
+bool decodeHex(const String& text, uint8_t* output, size_t length) {
+  if (text.length() != length * 2) return false;
+  for (size_t i = 0; i < length; i++) {
+    int high = hexDigit(text[i * 2]);
+    int low = hexDigit(text[i * 2 + 1]);
+    if (high < 0 || low < 0) return false;
+    output[i] = (uint8_t)((high << 4) | low);
+  }
+  return true;
+}
+
 void sendActionRequest(String baseUrl, String action) {
+  uint8_t key[32];
+  if (baseUrl.length() == 0 || !decodeHex(String(SHUTDOWN_SECRET), key, sizeof(key))) {
+    Serial.println("ERR: Action server address or key is invalid.");
+    playConnectionFailPattern();
+    return;
+  }
+
   WiFiClient client;
+  HTTPClient http;
+  http.setConnectTimeout(ACTION_CONNECT_TIMEOUT_MS);
+  http.setTimeout(ACTION_CONNECT_TIMEOUT_MS);
+  if (!http.begin(client, baseUrl + "/challenge")) {
+    Serial.println("ERR: Could not start challenge request.");
+    playConnectionFailPattern();
+    return;
+  }
+  int status = http.GET();
+  String nonce = status == HTTP_CODE_OK && http.getSize() == 64 ? http.getString() : "";
+  http.end();
 
-  if (baseUrl.length() == 0) {
-    Serial.println("ERR: Empty baseUrl for action: " + action);
+  uint8_t nonceBytes[32];
+  if (!decodeHex(nonce, nonceBytes, sizeof(nonceBytes))) {
+    Serial.println("ERR: Action server challenge failed: " + String(status));
     playConnectionFailPattern();
     return;
   }
 
-  String url = baseUrl + "/" + action + "?key=" + SHUTDOWN_SECRET;
-
-  Serial.println("--------------------------------------------------");
-  Serial.println("Action: " + action);
-  Serial.println("URL: " + url);
-
-  String host = baseUrl;
-  host.replace("http://", "");
-  int colonIndex = host.indexOf(':');
-  int port = 80;
-
-  if (colonIndex > 0) {
-    port = host.substring(colonIndex + 1).toInt();
-    host = host.substring(0, colonIndex);
-  }
-
-  Serial.println("Host: " + host);
-  Serial.println("Port: " + String(port));
-
-  client.setTimeout(ACTION_CONNECT_TIMEOUT_MS / 1000);
-
-  bool connected = client.connect(host.c_str(), port, ACTION_CONNECT_TIMEOUT_MS);
-  if (!connected) {
-    Serial.println("Connection FAILED.");
-    client.stop();
+  String path = "/actions/" + action;
+  String message = "WOL-e-action-v1\nPOST\n" + path + "\n" + nonce;
+  uint8_t digest[32];
+  const mbedtls_md_info_t* md = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+  if (md == nullptr || mbedtls_md_hmac(md, key, sizeof(key),
+      (const unsigned char*)message.c_str(), message.length(), digest) != 0) {
+    Serial.println("ERR: Could not authenticate action.");
     playConnectionFailPattern();
     return;
   }
 
-  String req =
-    String("GET /") + action + "?key=" + SHUTDOWN_SECRET +
-    " HTTP/1.1\r\nHost: " + host +
-    "\r\nConnection: close\r\n\r\n";
+  const char* hex = "0123456789abcdef";
+  char signature[65];
+  for (size_t i = 0; i < sizeof(digest); i++) {
+    signature[i * 2] = hex[digest[i] >> 4];
+    signature[i * 2 + 1] = hex[digest[i] & 15];
+  }
+  signature[64] = '\0';
 
-  size_t bytesWritten = client.print(req);
-
-  if (bytesWritten == 0) {
-    Serial.println("ERR: Request write FAILED.");
-    client.stop();
+  if (!http.begin(client, baseUrl + path)) {
+    Serial.println("ERR: Could not start action request.");
     playConnectionFailPattern();
     return;
   }
+  http.addHeader("X-WOLe-Nonce", nonce);
+  http.addHeader("X-WOLe-Signature", signature);
+  // Arduino-ESP32 2.0.17 omits Content-Length for an empty POST.
+  status = http.POST(" ");
+  http.end();
 
-  Serial.println("Request sent.");
-  client.stop();
-
-  // Show action color/pattern only on successful connect+write
+  if (status != HTTP_CODE_OK) {
+    Serial.println("ERR: Action server rejected or failed action: " + String(status));
+    playConnectionFailPattern();
+    return;
+  }
   playActionPattern(action);
 }
 
