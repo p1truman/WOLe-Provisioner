@@ -6,6 +6,33 @@ using System.Text;
 using System.Text.Json;
 using WOLe.Provisioner.Models;
 using WOLe.Provisioner.Services;
+using WOLe.Security;
+
+Check(ProtectedSecrets.Read("legacy-secret") == "legacy-secret", "legacy secrets remain readable");
+var emptySettings = ProvisioningState.DeserializeSettings(
+    ProvisioningState.SerializeSettings(new ProvisioningConfig { WifiSsid = "ssid" }));
+Check(emptySettings.WifiSsid == "ssid" && emptySettings.WifiPassword == "", "empty settings round trip");
+try
+{
+    ProtectedSecrets.Read("dpapi:v1:not-base64!");
+    throw new Exception("Invalid protected secret was accepted.");
+}
+catch (InvalidOperationException) { }
+if (OperatingSystem.IsWindows())
+{
+    string protectedValue = ProtectedSecrets.Protect("test-secret-\u00e9");
+    Check(!protectedValue.Contains("test-secret", StringComparison.Ordinal), "secret is protected");
+    Check(ProtectedSecrets.Read(protectedValue) == "test-secret-\u00e9", "DPAPI round trip");
+    const string legacy = "{\"WifiSsid\":\"ssid\",\"WifiPassword\":\"wifi-password\",\"SinricAppKey\":\"sinric-key\",\"SinricAppSecret\":\"sinric-secret\",\"ShutdownSecret\":\"action-secret\"}";
+    var migrated = ProvisioningState.DeserializeSettings(legacy);
+    string saved = ProvisioningState.SerializeSettings(migrated);
+    Check(!saved.Contains("wifi-password") && !saved.Contains("sinric-key") &&
+          !saved.Contains("sinric-secret") && !saved.Contains("action-secret"), "legacy secrets are not written in plaintext");
+    var reread = ProvisioningState.DeserializeSettings(saved);
+    Check(reread.WifiSsid == "ssid" && reread.WifiPassword == "wifi-password" &&
+          reread.SinricAppKey == "sinric-key" && reread.SinricAppSecret == "sinric-secret" &&
+          reread.ShutdownSecret == "action-secret", "migrated settings round trip");
+}
 
 var input = new ProvisioningConfig
 {

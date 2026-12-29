@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using WOLe.Security;
 using WOLe.Provisioner.Models;
 
 namespace WOLe.Provisioner.Services
@@ -25,15 +27,7 @@ namespace WOLe.Provisioner.Services
 
             if (File.Exists(ConfigPath))
             {
-                try
-                {
-                    var json = File.ReadAllText(ConfigPath);
-                    Current = JsonSerializer.Deserialize<ProvisioningConfig>(json) ?? new ProvisioningConfig();
-                }
-                catch
-                {
-                    Current = new ProvisioningConfig();
-                }
+                Current = DeserializeSettings(File.ReadAllText(ConfigPath));
             }
 
             Normalize(Current);
@@ -45,11 +39,28 @@ namespace WOLe.Provisioner.Services
         {
             Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath)!);
 
-            var json = JsonSerializer.Serialize(
-                Current,
-                new JsonSerializerOptions { WriteIndented = true });
+            AtomicSettingsFile.Write(ConfigPath, SerializeSettings(Current));
+        }
 
-            File.WriteAllText(ConfigPath, json);
+        internal static ProvisioningConfig DeserializeSettings(string json)
+        {
+            var loaded = JsonSerializer.Deserialize<ProvisioningConfig>(json)
+                ?? throw new InvalidDataException("WOL-e settings file is empty or invalid; it has not been overwritten.");
+            loaded.WifiPassword = ProtectedSecrets.Read(loaded.WifiPassword ?? "");
+            loaded.SinricAppKey = ProtectedSecrets.Read(loaded.SinricAppKey ?? "");
+            loaded.SinricAppSecret = ProtectedSecrets.Read(loaded.SinricAppSecret ?? "");
+            loaded.ShutdownSecret = ProtectedSecrets.Read(loaded.ShutdownSecret ?? "");
+            return loaded;
+        }
+
+        internal static string SerializeSettings(ProvisioningConfig config)
+        {
+            var settings = JsonSerializer.SerializeToNode(config)!.AsObject();
+            settings[nameof(config.WifiPassword)] = ProtectedSecrets.Protect(config.WifiPassword ?? "");
+            settings[nameof(config.SinricAppKey)] = ProtectedSecrets.Protect(config.SinricAppKey ?? "");
+            settings[nameof(config.SinricAppSecret)] = ProtectedSecrets.Protect(config.SinricAppSecret ?? "");
+            settings[nameof(config.ShutdownSecret)] = ProtectedSecrets.Protect(config.ShutdownSecret ?? "");
+            return settings.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
         }
 
         public static void Update(ProvisioningConfig cfg)

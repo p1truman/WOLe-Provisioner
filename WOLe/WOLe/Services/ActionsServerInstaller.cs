@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.UI.Dispatching;
 using WOLe.Provisioner.Models;
+using WOLe.Security;
 
 namespace WOLe.Provisioner.Services
 {
@@ -247,9 +248,9 @@ namespace WOLe.Provisioner.Services
 
             string escapeJson(string s) => (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
 
-            File.WriteAllText(configPath, $@"{{
+            AtomicSettingsFile.Write(configPath, $@"{{
   ""port"": {port},
-  ""secret"": ""{escapeJson(secret)}"",
+  ""secret"": ""{escapeJson(ProtectedSecrets.Protect(secret))}"",
   ""VolumeUpStep"": {volumeUpStep},
   ""VolumeDownStep"": {volumeDownStep},
   ""launchApp1"": ""{escapeJson(launchApp1Path)}"",
