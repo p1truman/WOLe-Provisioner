@@ -7,8 +7,6 @@ using Microsoft.UI.Text;
 using System;
 using System.IO;
 using System.Security.Cryptography;
-using Windows.Storage;
-using Windows.Storage.Pickers;
 using WOLe.Provisioner.Services;
 
 namespace WOLe.Provisioner.Views
@@ -93,36 +91,33 @@ namespace WOLe.Provisioner.Views
                     DefaultButton = ContentDialogButton.Close
                 };
                 if (await warning.ShowAsync() != ContentDialogResult.Primary) return;
-                var picker = new FileSavePicker
+                string? path = AppPickerHelper.PickActionKeyFile(save: true);
+                if (path == null) return;
+                try
                 {
-                    SuggestedFileName = "WOL-e-action-key",
-                    DefaultFileExtension = ".wolekey"
-                };
-                picker.FileTypeChoices.Add("WOL-e action key", new[] { ".wolekey" });
-                InitializePicker(picker);
-                StorageFile? file = await picker.PickSaveFileAsync();
-                if (file == null) return;
-                await FileIO.WriteTextAsync(file, key, Windows.Storage.Streams.UnicodeEncoding.Utf8);
+                    await File.WriteAllTextAsync(path, key);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    throw new IOException($"The file could not be written: {ex.Message} Check the chosen location for an incomplete unencrypted file.", ex);
+                }
                 ShowTransferStatus("Key exported unencrypted. Select Next to save this key for setup. Transfer the file privately and delete it when no longer needed.");
             }
             catch (Exception ex)
             {
-                ShowError($"Could not export the key: {ex.Message} Check the chosen location for an incomplete unencrypted file.");
+                ShowError($"Could not export the key: {ex.Message}");
             }
         }
 
-        private async void ImportSecretButton_Click(object sender, RoutedEventArgs e)
+        private void ImportSecretButton_Click(object sender, RoutedEventArgs e)
         {
             ErrorText.Visibility = Visibility.Collapsed;
             TransferStatusText.Visibility = Visibility.Collapsed;
             try
             {
-                var picker = new FileOpenPicker();
-                picker.FileTypeFilter.Add(".wolekey");
-                InitializePicker(picker);
-                StorageFile? file = await picker.PickSingleFileAsync();
-                if (file == null) return;
-                using var stream = await file.OpenStreamForReadAsync();
+                string? path = AppPickerHelper.PickActionKeyFile(save: false);
+                if (path == null) return;
+                using var stream = File.OpenRead(path);
                 string key = ActionKeyFile.Read(stream);
                 SecretBox.Text = key;
                 ShowTransferStatus("Key imported. Select Next to save it. Delete the unencrypted transfer file when no longer needed.");
@@ -131,16 +126,6 @@ namespace WOLe.Provisioner.Views
             {
                 ShowError($"Could not import the key: {ex.Message}");
             }
-        }
-
-        private static void InitializePicker(object picker)
-        {
-            if (App.MainWindow == null)
-                throw new InvalidOperationException("The application window is not available.");
-            IntPtr hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
-            if (hwnd == IntPtr.Zero)
-                throw new InvalidOperationException("The application window is not available.");
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
         }
 
         private void ShowError(string message)
