@@ -200,6 +200,15 @@
                        HorizontalAlignment="Center"
                        Margin="0,0,0,0" />
 
+            <Expander Header="Network operation details">
+                <TextBox x:Name="NetworkLogText"
+                         IsReadOnly="True"
+                         TextWrapping="Wrap"
+                         AcceptsReturn="True"
+                         MaxHeight="180"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" />
+            </Expander>
+
         </StackPanel>
     </Grid>
 </UserControl>

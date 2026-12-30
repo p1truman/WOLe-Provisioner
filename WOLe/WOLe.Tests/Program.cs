@@ -1,12 +1,23 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Xml.Linq;
 using WOLe.Provisioner.Models;
 using WOLe.Provisioner.Services;
 using WOLe.Security;
+
+string taskUser = @"DOMAIN\A&B";
+string taskExe = @"C:\A&B\ActionsServer.exe";
+var taskXml = XDocument.Parse(ActionsServerTaskXml.Build(taskUser, taskExe, DateTime.UtcNow));
+XNamespace taskNamespace = "http://schemas.microsoft.com/windows/2004/02/mit/task";
+Check(taskXml.Descendants(taskNamespace + "UserId").Single().Value == taskUser &&
+      taskXml.Descendants(taskNamespace + "Command").Single().Value == taskExe &&
+      taskXml.Descendants(taskNamespace + "RunLevel").Single().Value == "LeastPrivilege",
+      "scheduled task escapes paths and uses least privilege");
 
 Check(ProtectedSecrets.Read("legacy-secret") == "legacy-secret", "legacy secrets remain readable");
 var emptySettings = ProvisioningState.DeserializeSettings(

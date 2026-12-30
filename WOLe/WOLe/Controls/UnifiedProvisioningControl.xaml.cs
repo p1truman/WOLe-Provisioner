@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
@@ -34,14 +35,6 @@ namespace WOLe.Provisioner.Controls
             public string DisplayName => $"{Name} ({InterfaceDescription})";
         }
 
-        private readonly string _baseTempFolder =
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Temp", "WOL-e", "Network");
-
-        private string TempScriptPath => Path.Combine(_baseTempFolder, "temp.ps1");
-        private string LogPath => Path.Combine(_baseTempFolder, "pslog.txt");
-
         private List<NetAdapterInfo> _adapters = new();
 
         private int _octet1 = 0;
@@ -55,7 +48,6 @@ namespace WOLe.Provisioner.Controls
         {
             InitializeComponent();
             Loaded += UnifiedProvisioningControl_Loaded;
-            Directory.CreateDirectory(_baseTempFolder);
         }
 
         private async void UnifiedProvisioningControl_Loaded(object sender, RoutedEventArgs e)
@@ -333,8 +325,8 @@ $name = '" + name + @"'
 
 $adapter = Get-NetAdapter | Where-Object { $_.InterfaceDescription -eq $desc -or $_.Name -eq $name } | Select-Object -First 1
 if (-not $adapter) {
-    Write-Output 'Adapter not found.'
-    exit
+    [Console]::Error.WriteLine('Adapter not found.')
+    exit 1
 }
 
 $ifName = $adapter.Name
@@ -363,12 +355,19 @@ Start-Sleep -Seconds 2
 Enable-NetAdapter -Name $ifName -Confirm:$false -ErrorAction SilentlyContinue
 ";
 
-            string output = RunPowerShellWithOutput(script);
-            File.AppendAllText(LogPath, $"[{DateTime.Now}] APPLY STATIC IP\n{output}\n\n");
+            try
+            {
+                string output = RunPowerShellWithOutput(script);
+                NetworkLogText.Text = output;
 
-            IpAddressText.Text = $"IPv4: {newIp}";
-            GatewayText.Text = $"Gateway: {gatewayIp}";
-            SetStatusSuccess($"Static IP applied: {newIp}");
+                IpAddressText.Text = $"IPv4: {newIp}";
+                GatewayText.Text = $"Gateway: {gatewayIp}";
+                SetStatusSuccess($"Static IP applied: {newIp}");
+            }
+            catch (Exception ex)
+            {
+                SetStatusError($"Error applying static IP: {ex.Message}");
+            }
 
             // Apply does NOT fire ProvisionedIpChanged or ProvisionedMacChanged.
             // Forwarding only happens when the user clicks Optimise.
@@ -409,8 +408,8 @@ $adapter = Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object {
 } | Select-Object -First 1
 
 if (-not $adapter) {
-    Write-Output 'Adapter not found.'
-    exit
+    [Console]::Error.WriteLine('Adapter not found.')
+    exit 1
 }
 
 $ifName = $adapter.Name
@@ -659,7 +658,7 @@ Write-Output '=== WOL CONFIGURATION END ==='
 ";
 
                 string output = RunPowerShellWithOutput(script);
-                File.AppendAllText(LogPath, $"[{DateTime.Now}] ENABLE WOL\n{output}\n\n");
+                NetworkLogText.Text = output;
 
                 // ----------------------------------------------------------------
                 //  Fire forwarding events ONLY on Optimise click.
@@ -684,47 +683,39 @@ Write-Output '=== WOL CONFIGURATION END ==='
             }
         }
 
-        private string RunPowerShellWithOutput(string script)
+        private static string RunPowerShellWithOutput(string script)
         {
-            try
+            var psi = new ProcessStartInfo
             {
-                Directory.CreateDirectory(_baseTempFolder);
+                FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+                Arguments = "-NoProfile -NonInteractive -Command \"$script = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd())); & ([scriptblock]::Create($script))\"",
+                UseShellExecute = false,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
 
-                if (File.Exists(TempScriptPath))
-                    File.Delete(TempScriptPath);
-
-                File.WriteAllText(TempScriptPath, script);
-
-                var psi = new ProcessStartInfo
-                {
-                    FileName = "powershell.exe",
-                    Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{TempScriptPath}\"",
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    CreateNoWindow = true
-                };
-
-                using var proc = Process.Start(psi);
-                if (proc == null) return "Failed to start PowerShell.";
-
-                string output = proc.StandardOutput.ReadToEnd();
-                string error = proc.StandardError.ReadToEnd();
-                proc.WaitForExit();
-
-                try { if (File.Exists(TempScriptPath)) File.Delete(TempScriptPath); } catch { }
-
-                return output + Environment.NewLine + error;
-            }
-            catch (Exception ex)
-            {
-                return $"Exception while running PowerShell: {ex}";
-            }
+            using var proc = Process.Start(psi)
+                ?? throw new InvalidOperationException("Failed to start PowerShell.");
+            var outputTask = proc.StandardOutput.ReadToEndAsync();
+            var errorTask = proc.StandardError.ReadToEndAsync();
+            proc.StandardInput.Write(Convert.ToBase64String(Encoding.UTF8.GetBytes(script)));
+            proc.StandardInput.Close();
+            proc.WaitForExit();
+            string output = outputTask.GetAwaiter().GetResult();
+            string error = errorTask.GetAwaiter().GetResult();
+            if (proc.ExitCode != 0)
+                throw new InvalidOperationException($"PowerShell failed (exit code {proc.ExitCode}): {error}");
+            return output + Environment.NewLine + error;
         }
 
         private static string RunPowerShellCapture(string command)
         {
-            var psi = new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -Command \"{command}\"")
+            var encodedCommand = Convert.ToBase64String(Encoding.Unicode.GetBytes(command));
+            var psi = new ProcessStartInfo(
+                Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+                $"-NoProfile -NonInteractive -EncodedCommand {encodedCommand}")
             {
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
@@ -732,11 +723,15 @@ Write-Output '=== WOL CONFIGURATION END ==='
                 CreateNoWindow = true
             };
 
-            using var proc = Process.Start(psi);
-            if (proc == null) return string.Empty;
-
-            string output = proc.StandardOutput.ReadToEnd();
+            using var proc = Process.Start(psi)
+                ?? throw new InvalidOperationException("Failed to start PowerShell.");
+            var outputTask = proc.StandardOutput.ReadToEndAsync();
+            var errorTask = proc.StandardError.ReadToEndAsync();
             proc.WaitForExit();
+            string output = outputTask.GetAwaiter().GetResult();
+            string error = errorTask.GetAwaiter().GetResult();
+            if (proc.ExitCode != 0)
+                throw new InvalidOperationException($"PowerShell failed (exit code {proc.ExitCode}): {error}");
             return output;
         }
     }
