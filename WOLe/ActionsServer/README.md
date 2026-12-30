@@ -26,6 +26,12 @@ if the Windows account or its DPAPI keys are lost. DPAPI does not protect
 against malicious code running as the same user, and does not encrypt device
 storage or USB provisioning.
 
+To configure another PC, export the current key from **WOL-e Device Secret**
+and import the `.wolekey` file on **Enhanced Actions Secret**. The transfer
+file is plaintext: anyone who obtains it can use the action key. Transfer it
+privately, delete it when no longer needed, and keep it out of shared folders
+and backups. Importing changes the key only when the wizard settings are saved.
+
 The installer registers the interactive, least-privilege scheduled task directly
 with Windows Task Scheduler and starts the server through that task. The server
 and NirCmd still reside in the user's writable profile; another process running
