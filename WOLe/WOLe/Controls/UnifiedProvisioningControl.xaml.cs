@@ -12,6 +12,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
+using WOLe.Provisioner.Services;
 
 namespace WOLe.Provisioner.Controls
 {
@@ -357,12 +358,12 @@ Enable-NetAdapter -Name $ifName -Confirm:$false -ErrorAction SilentlyContinue
 
             try
             {
-                string output = RunPowerShellWithOutput(script);
-                NetworkLogText.Text = output;
+                string? logWarning = RunAndLog("APPLY STATIC IP", script);
 
                 IpAddressText.Text = $"IPv4: {newIp}";
                 GatewayText.Text = $"Gateway: {gatewayIp}";
-                SetStatusSuccess($"Static IP applied: {newIp}");
+                if (logWarning == null) SetStatusSuccess($"Static IP applied: {newIp}");
+                else SetStatusError($"Static IP applied, but the log could not be written: {logWarning}");
             }
             catch (Exception ex)
             {
@@ -657,8 +658,7 @@ $summary.GetEnumerator() | ForEach-Object { Write-Output (""{0}: {1}"" -f $_.Key
 Write-Output '=== WOL CONFIGURATION END ==='
 ";
 
-                string output = RunPowerShellWithOutput(script);
-                NetworkLogText.Text = output;
+                string? logWarning = RunAndLog("ENABLE WOL", script);
 
                 // ----------------------------------------------------------------
                 //  Fire forwarding events ONLY on Optimise click.
@@ -675,12 +675,37 @@ Write-Output '=== WOL CONFIGURATION END ==='
                 if (!string.IsNullOrWhiteSpace(currentMac) && currentMac != "—")
                     ProvisionedMacChanged?.Invoke(currentMac);
 
-                SetStatusSuccess("Wake-on-LAN configured successfully.");
+                if (logWarning == null) SetStatusSuccess("Wake-on-LAN configured successfully.");
+                else SetStatusError($"Wake-on-LAN operation completed, but the log could not be written: {logWarning}");
             }
             catch (Exception ex)
             {
                 SetStatusError($"Error enabling WOL: {ex.Message}");
             }
+        }
+
+        private static string? RunAndLog(string operation, string script)
+        {
+            string output;
+            try
+            {
+                output = RunPowerShellWithOutput(script);
+            }
+            catch (Exception ex)
+            {
+                try { NetworkOperationLog.Write(operation + " FAILED", ex.Message); }
+                catch (Exception logError)
+                {
+                    throw new InvalidOperationException($"Operation failed: {ex.Message}. Could not write network log: {logError.Message}", ex);
+                }
+                throw;
+            }
+            try { NetworkOperationLog.Write(operation, output); }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+            return null;
         }
 
         private static string RunPowerShellWithOutput(string script)

@@ -32,6 +32,14 @@ and NirCmd still reside in the user's writable profile; another process running
 as that user can replace them and affect the account. Use a protected installer
 and binary location for production distribution.
 
+Network setup writes its latest operation output to
+`%ProgramData%\WOL-e\Logs\network.log`, restricted to administrators and
+SYSTEM. The log can contain network adapter names, IP and MAC addresses; it
+should not contain credentials. It is reset when the next entry would exceed
+1 MiB. The app refuses unsafe existing log locations rather than changing
+their permissions. If logging fails after a network operation completes, it
+reports that separately so the operation is not mistaken for having failed.
+
 To run the authentication integration tests, build ActionsServer and set
 `WOLE_ACTIONS_SERVER_DLL` to the built DLL, then run:
 
