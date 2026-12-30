@@ -26,6 +26,12 @@ if the Windows account or its DPAPI keys are lost. DPAPI does not protect
 against malicious code running as the same user, and does not encrypt device
 storage or USB provisioning.
 
+The installer registers the interactive, least-privilege scheduled task directly
+with Windows Task Scheduler and starts the server through that task. The server
+and NirCmd still reside in the user's writable profile; another process running
+as that user can replace them and affect the account. Use a protected installer
+and binary location for production distribution.
+
 To run the authentication integration tests, build ActionsServer and set
 `WOLE_ACTIONS_SERVER_DLL` to the built DLL, then run:
 
