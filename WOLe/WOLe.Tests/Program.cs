@@ -11,6 +11,24 @@ using WOLe.Provisioner.Models;
 using WOLe.Provisioner.Services;
 using WOLe.Security;
 
+string sampleKey = new string('a', 64);
+using (var keyStream = new MemoryStream(Encoding.UTF8.GetBytes("\uFEFF" + sampleKey.ToUpperInvariant() + "\r\n")))
+    Check(ActionKeyFile.Read(keyStream) == sampleKey, "import accepts UTF-8 BOM, uppercase and trailing newline");
+foreach (string badKey in new[] { "", new string('g', 64), sampleKey + "x", new string('a', 257) })
+{
+    bool rejected = false;
+    try { using var stream = new MemoryStream(Encoding.UTF8.GetBytes(badKey)); ActionKeyFile.Read(stream); }
+    catch (InvalidDataException) { rejected = true; }
+    Check(rejected, "invalid action key files are rejected");
+}
+using (var invalidUtf8 = new MemoryStream(new byte[] { 0xff }))
+{
+    bool rejected = false;
+    try { ActionKeyFile.Read(invalidUtf8); }
+    catch (InvalidDataException) { rejected = true; }
+    Check(rejected, "invalid UTF-8 key files are rejected");
+}
+
 string taskUser = @"DOMAIN\A&B";
 string taskExe = @"C:\A&B\ActionsServer.exe";
 var taskXml = XDocument.Parse(ActionsServerTaskXml.Build(taskUser, taskExe, DateTime.UtcNow));

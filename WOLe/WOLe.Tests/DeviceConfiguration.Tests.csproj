@@ -12,6 +12,7 @@
     <Compile Include="../WOLe/Services/DeviceProvisioningProtocol.cs" Link="DeviceProvisioningProtocol.cs" />
     <Compile Include="../WOLe/Services/ProvisioningState.cs" Link="ProvisioningState.cs" />
     <Compile Include="../WOLe/Services/ActionsServerTaskXml.cs" Link="ActionsServerTaskXml.cs" />
+    <Compile Include="../WOLe/Services/ActionKeyFile.cs" Link="ActionKeyFile.cs" />
     <Compile Include="../WOLe/Services/NetworkOperationLog.cs" Link="NetworkOperationLog.cs" />
     <Compile Include="../Shared/ProtectedSecrets.cs" Link="ProtectedSecrets.cs" />
     <Compile Include="../Shared/AtomicSettingsFile.cs" Link="AtomicSettingsFile.cs" />
