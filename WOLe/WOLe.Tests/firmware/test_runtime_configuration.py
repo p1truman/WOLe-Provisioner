@@ -11,6 +11,22 @@ HARNESS = pathlib.Path(__file__).with_name("runtime_configuration.cpp")
 
 
 class FirmwareConfigurationTests(unittest.TestCase):
+    def test_action_led_patterns(self):
+        source = SKETCH.read_text(encoding="utf-8")
+        start = source.index("enum LedState {")
+        end = source.index("/************************************************************\n *  WOL\n", start)
+        harness = pathlib.Path(__file__).with_name("action_led.cpp")
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory)
+            (path / "firmware_led.inc").write_text(source[start:end], encoding="utf-8")
+            executable = path / "led-test"
+            subprocess.run(
+                ["g++", "-std=c++17", "-Werror", "-I", str(path),
+                 str(harness), "-o", str(executable)],
+                check=True,
+            )
+            subprocess.run([str(executable)], check=True)
+
     def test_device_protocol_and_storage(self):
         source = SKETCH.read_text(encoding="utf-8")
         start = source.index("int hexDigit(char c)")
