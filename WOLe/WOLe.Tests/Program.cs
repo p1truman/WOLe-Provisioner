@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
@@ -31,6 +32,28 @@ try
 catch (InvalidOperationException) { }
 if (OperatingSystem.IsWindows())
 {
+    if (new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator))
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "wole-log-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            string path = Path.Combine(directory, "secure", "logs", "network.log");
+            NetworkOperationLog.WriteAt(path, "TEST", "network output");
+            Check(File.ReadAllText(path).Contains("network output"), "protected network log is written");
+            for (int i = 0; i < 6; i++)
+                NetworkOperationLog.WriteAt(path, "TEST", new string('x', 200000));
+            Check(new FileInfo(path).Length <= 1024 * 1024, "network log size limit");
+
+            string unsafeRoot = Path.Combine(directory, "unsafe");
+            Directory.CreateDirectory(unsafeRoot);
+            bool rejected = false;
+            try { NetworkOperationLog.WriteAt(Path.Combine(unsafeRoot, "logs", "network.log"), "TEST", "output"); }
+            catch (UnauthorizedAccessException) { rejected = true; }
+            Check(rejected, "unprotected pre-existing directory is rejected");
+        }
+        finally { Directory.Delete(directory, true); }
+    }
     string protectedValue = ProtectedSecrets.Protect("test-secret-\u00e9");
     Check(!protectedValue.Contains("test-secret", StringComparison.Ordinal), "secret is protected");
     Check(ProtectedSecrets.Read(protectedValue) == "test-secret-\u00e9", "DPAPI round trip");
