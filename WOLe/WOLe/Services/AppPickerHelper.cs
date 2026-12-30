@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml.Controls;
@@ -18,6 +19,8 @@ namespace WOLe.Provisioner.Services
         private const int OFN_PATHMUSTEXIST = 0x00000800;
         private const int OFN_FILEMUSTEXIST = 0x00001000;
         private const int OFN_EXPLORER = 0x00080000;
+        private const int OFN_OVERWRITEPROMPT = 0x00000002;
+        private const int OFN_NOCHANGEDIR = 0x00000008;
 
         /// <summary>
         /// Opens a file-open picker for executable or shortcut files.
@@ -82,8 +85,48 @@ namespace WOLe.Provisioner.Services
             }
         }
 
+        internal static string? PickActionKeyFile(bool save)
+        {
+            const int bufferSize = 32768;
+            IntPtr fileBuffer = Marshal.AllocHGlobal(bufferSize * sizeof(char));
+            var dialog = new OPENFILENAME
+            {
+                hwndOwner = GetOwnerWindowHandle(),
+                lpstrFilter = "WOL-e action key (*.wolekey)\0*.wolekey\0\0",
+                lpstrFile = fileBuffer,
+                nMaxFile = bufferSize,
+                nFilterIndex = 1,
+                Flags = OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR |
+                        (save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST),
+                lpstrDefExt = "wolekey",
+                lpstrTitle = save ? "Export WOL-e action key" : "Import WOL-e action key"
+            };
+            try
+            {
+                string initialName = save ? "WOL-e-action-key.wolekey" : "";
+                char[] initialBuffer = (initialName + '\0').ToCharArray();
+                Marshal.Copy(initialBuffer, 0, fileBuffer, initialBuffer.Length);
+                bool selected = save ? GetSaveFileName(dialog) : GetOpenFileName(dialog);
+                if (selected) return Marshal.PtrToStringUni(fileBuffer);
+                int error = CommDlgExtendedError();
+                if (error != 0)
+                    throw new Win32Exception(error, $"The file dialog failed (code 0x{error:X}).");
+                return null;
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(fileBuffer);
+            }
+        }
+
         [DllImport("comdlg32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern bool GetOpenFileName([In, Out] OPENFILENAME lpofn);
+
+        [DllImport("comdlg32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool GetSaveFileName([In, Out] OPENFILENAME lpofn);
+
+        [DllImport("comdlg32.dll")]
+        private static extern int CommDlgExtendedError();
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
