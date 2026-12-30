@@ -84,6 +84,24 @@ unsigned long flashStartTime = 0;
 unsigned long flashDuration  = 300;
 const unsigned long launchAppRainbowDuration = 2000;
 
+struct ActionBlinkColor {
+  uint8_t r, g, b;
+};
+
+void startActionBlink(const ActionBlinkColor* colors, unsigned int count);
+
+const ActionBlinkColor muteColors[] = { {255, 0, 0}, {255, 0, 0} };
+const ActionBlinkColor unmuteColors[] = { {0, 255, 0}, {0, 255, 0} };
+const ActionBlinkColor volumeUpColors[] = { {0, 255, 0}, {255, 220, 0}, {255, 0, 0} };
+const ActionBlinkColor volumeDownColors[] = { {255, 0, 0}, {255, 220, 0}, {0, 255, 0} };
+const unsigned long actionBlinkOnMs = 400;
+const unsigned long actionBlinkOffMs = 90;
+const ActionBlinkColor* actionBlinkColors = nullptr;
+unsigned int actionBlinkCount = 0;
+unsigned int actionBlinkIndex = 0;
+unsigned long actionBlinkStarted = 0;
+bool actionBlinkOn = false;
+
 bool isFlashState(LedState state) {
   return state == LED_FLASH_GREEN  ||
          state == LED_FLASH_RED    ||
@@ -108,6 +126,7 @@ void setBaseState(LedState state) {
 }
 
 void triggerFlash(LedState flashState) {
+  actionBlinkColors = nullptr;
   currentState   = flashState;
   flashStartTime = millis();
   flashDuration  = (flashState == LED_FLASH_RAINBOW) ? launchAppRainbowDuration : 300;
@@ -117,48 +136,37 @@ void triggerFlash(LedState flashState) {
 /************************************************************
  *  Custom blink sequences
  ************************************************************/
-void blinkColor(uint8_t r, uint8_t g, uint8_t b, int onMs = 120, int offMs = 90) {
+void blinkColor(uint8_t r, uint8_t g, uint8_t b, int onMs, int offMs) {
   setLED(r, g, b);
   delay(onMs);
   setLED(0, 0, 0);
   delay(offMs);
 }
 
-void playMutePattern() {
-  blinkColor(255, 0, 0);
-  blinkColor(255, 0, 0);
-}
-
-void playUnmutePattern() {
-  blinkColor(0, 255, 0);
-  blinkColor(0, 255, 0);
-}
-
-void playVolumeUpPattern() {
-  blinkColor(0, 255, 0);
-  blinkColor(255, 220, 0);
-  blinkColor(255, 0, 0);
-}
-
-void playVolumeDownPattern() {
-  blinkColor(255, 0, 0);
-  blinkColor(255, 220, 0);
-  blinkColor(0, 255, 0);
+void startActionBlink(const ActionBlinkColor* colors, unsigned int count) {
+  currentState = baseState;
+  actionBlinkColors = colors;
+  actionBlinkCount = count;
+  actionBlinkIndex = 0;
+  actionBlinkOn = true;
+  actionBlinkStarted = millis();
+  setLED(colors[0].r, colors[0].g, colors[0].b);
 }
 
 // Distinct connection failure pattern:
 // three quick cyan blinks
 void playConnectionFailPattern() {
+  actionBlinkColors = nullptr;
   blinkColor(0, 255, 255, 80, 70);
   blinkColor(0, 255, 255, 80, 70);
   blinkColor(0, 255, 255, 80, 70);
 }
 
 void playActionPattern(const String& action) {
-  if (action == "mute")       { playMutePattern(); return; }
-  if (action == "unmute")     { playUnmutePattern(); return; }
-  if (action == "volumeup")   { playVolumeUpPattern(); return; }
-  if (action == "volumedown") { playVolumeDownPattern(); return; }
+  if (action == "mute")       { startActionBlink(muteColors, 2); return; }
+  if (action == "unmute")     { startActionBlink(unmuteColors, 2); return; }
+  if (action == "volumeup")   { startActionBlink(volumeUpColors, 3); return; }
+  if (action == "volumedown") { startActionBlink(volumeDownColors, 3); return; }
 
   if (action == "shutdown")   { triggerFlash(LED_FLASH_RED); return; }
   if (action == "restart")    { triggerFlash(LED_FLASH_YELLOW); return; }
@@ -181,6 +189,25 @@ void playActionPattern(const String& action) {
 
 void updateLed() {
   unsigned long now = millis();
+
+  if (actionBlinkColors != nullptr) {
+    unsigned long duration = actionBlinkOn ? actionBlinkOnMs : actionBlinkOffMs;
+    if (now - actionBlinkStarted >= duration) {
+      actionBlinkStarted = now;
+      if (actionBlinkOn) {
+        actionBlinkOn = false;
+        setLED(0, 0, 0);
+      } else if (++actionBlinkIndex < actionBlinkCount) {
+        actionBlinkOn = true;
+        const ActionBlinkColor& color = actionBlinkColors[actionBlinkIndex];
+        setLED(color.r, color.g, color.b);
+      } else {
+        actionBlinkColors = nullptr;
+        lastLedUpdate = now - ledInterval;
+      }
+    }
+    if (actionBlinkColors != nullptr) return;
+  }
 
   if (isFlashState(currentState) && now >= flashEndTime)
     currentState = baseState;

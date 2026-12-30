@@ -35,3 +35,6 @@ python -m unittest discover -s WOLe/WOLe.Tests/firmware -v
 The firmware test requires a C++17 compiler and OpenSSL development headers.
 It exercises the actual provisioning code with simulated serial and NVS, not
 an ESP32 build or physical hardware.
+
+Mute, unmute and volume action indicators display each colour for 400 ms,
+with a 90 ms gap. A newer action indication replaces one already playing.
