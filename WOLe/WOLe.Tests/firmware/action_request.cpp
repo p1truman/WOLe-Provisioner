@@ -109,8 +109,8 @@ void testSuccess(const char* action, uint16_t expectedTimeout) {
 }
 
 int main() {
-  testSuccess("launchapp1", 10000);
-  testSuccess("launchapp8", 10000);
+  testSuccess("launchapp1", 5000);
+  testSuccess("launchapp8", 5000);
   testSuccess("volumeup", 2000);
 
   reset();

@@ -46,7 +46,7 @@ const unsigned long powerSeqTimeout = 1000;
  *  HTTP delivery settings
  ************************************************************/
 const uint32_t ACTION_CONNECT_TIMEOUT_MS = 2000;
-const uint16_t LAUNCH_APP_RESPONSE_TIMEOUT_MS = 10000;
+const uint16_t LAUNCH_APP_RESPONSE_TIMEOUT_MS = 5000;
 
 /************************************************************
  *  RGB LED (WS2812 on GPIO 48)
