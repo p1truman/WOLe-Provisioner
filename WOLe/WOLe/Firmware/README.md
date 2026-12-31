@@ -38,8 +38,3 @@ an ESP32 build or physical hardware.
 
 Mute, unmute and volume action indicators display each colour for 400 ms,
 with a 90 ms gap. A newer action indication replaces one already playing.
-App-launch responses have a 5-second read timeout; the challenge and other
-actions retain their 2-second timeout. A timeout does not prove that the app
-failed to start, and the device does not automatically retry the request.
-The device processes requests synchronously, so other controls can be delayed
-while an app-launch response is pending.

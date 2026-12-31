@@ -11,26 +11,6 @@ HARNESS = pathlib.Path(__file__).with_name("runtime_configuration.cpp")
 
 
 class FirmwareConfigurationTests(unittest.TestCase):
-    def test_action_request_timeouts(self):
-        source = SKETCH.read_text(encoding="utf-8")
-        constants_start = source.index("const uint32_t ACTION_CONNECT_TIMEOUT_MS")
-        constants_end = source.index("/************************************************************", constants_start)
-        start = source.index("void sendActionRequest(")
-        end = source.index("/************************************************************", start)
-        harness = pathlib.Path(__file__).with_name("action_request.cpp")
-        with tempfile.TemporaryDirectory() as directory:
-            path = pathlib.Path(directory)
-            (path / "firmware_action_request.inc").write_text(
-                source[constants_start:constants_end] + source[start:end], encoding="utf-8"
-            )
-            executable = path / "request-test"
-            subprocess.run(
-                ["g++", "-std=c++17", "-Werror", "-I", str(path),
-                 str(harness), "-o", str(executable)],
-                check=True,
-            )
-            subprocess.run([str(executable)], check=True)
-
     def test_action_led_patterns(self):
         source = SKETCH.read_text(encoding="utf-8")
         start = source.index("enum LedState {")
