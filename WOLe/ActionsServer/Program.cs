@@ -7,6 +7,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Tasks;
 
 namespace WOLe.ActionsServer
 {
@@ -34,6 +35,7 @@ namespace WOLe.ActionsServer
         private static ServerConfig _config = new();
         private static string _configPath = "";
         private static string _logPath = "";
+        private static readonly object _logLock = new();
         private static string _basePath = "";
         private static string _nircmdPath = "";
         private static readonly Dictionary<string, long> _challenges = new();
@@ -296,21 +298,25 @@ namespace WOLe.ActionsServer
                 return;
             }
 
-            try
+            // A Windows permission prompt can block Process.Start for longer than the
+            // device waits, so acknowledge first. Launch failures are only logged.
+            WriteResponse(response, 200, label);
+            Task.Run(() =>
             {
-                Process.Start(new ProcessStartInfo
+                try
                 {
-                    FileName = path,
-                    UseShellExecute = true,
-                    WindowStyle = ProcessWindowStyle.Normal
-                });
-                WriteResponse(response, 200, label);
-            }
-            catch (Exception ex)
-            {
-                Log($"ERR launching {label}: {ex}");
-                WriteResponse(response, 500, $"{label}_FAILED");
-            }
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = path,
+                        UseShellExecute = true,
+                        WindowStyle = ProcessWindowStyle.Normal
+                    });
+                }
+                catch (Exception ex)
+                {
+                    Log($"ERR launching {label}: {ex}");
+                }
+            });
         }
 
         private static bool IsValidSecret(string secret)
@@ -415,7 +421,7 @@ namespace WOLe.ActionsServer
                 var line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}";
                 Console.WriteLine(line);
                 if (!string.IsNullOrEmpty(_logPath))
-                    File.AppendAllText(_logPath, line + Environment.NewLine, Encoding.UTF8);
+                    lock (_logLock) File.AppendAllText(_logPath, line + Environment.NewLine, Encoding.UTF8);
             }
             catch { }
         }
