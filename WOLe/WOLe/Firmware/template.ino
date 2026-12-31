@@ -46,6 +46,7 @@ const unsigned long powerSeqTimeout = 1000;
  *  HTTP delivery settings
  ************************************************************/
 const uint32_t ACTION_CONNECT_TIMEOUT_MS = 2000;
+const uint16_t LAUNCH_APP_RESPONSE_TIMEOUT_MS = 5000;
 
 /************************************************************
  *  RGB LED (WS2812 on GPIO 48)
@@ -568,6 +569,8 @@ void sendActionRequest(String baseUrl, String action) {
   }
   http.addHeader("X-WOLe-Nonce", nonce);
   http.addHeader("X-WOLe-Signature", signature);
+  if (action.startsWith("launchapp"))
+    http.setTimeout(LAUNCH_APP_RESPONSE_TIMEOUT_MS);
   // Arduino-ESP32 2.0.17 omits Content-Length for an empty POST.
   status = http.POST(" ");
   http.end();
