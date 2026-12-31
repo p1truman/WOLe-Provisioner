@@ -178,12 +178,13 @@ namespace WOLe.ActionsServer
                 switch (path.ToLowerInvariant())
                 {
                     case "/shutdown":
-                        RunCommand("shutdown", "/s /t 0 /f");
+                        // The delay lets the reply reach the device before Windows stops the server.
+                        RunCommand("shutdown", "/s /t 3 /f");
                         WriteResponse(response, 200, "SHUTDOWN");
                         return;
 
                     case "/restart":
-                        RunCommand("shutdown", "/r /t 0 /f");
+                        RunCommand("shutdown", "/r /t 3 /f");
                         WriteResponse(response, 200, "RESTART");
                         return;
 
